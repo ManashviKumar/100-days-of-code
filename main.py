@@ -1,17 +1,10 @@
 from selenium import webdriver
 from selenium.webdriver.common.by import By
-from selenium.webdriver.support.ui import WebDriverWait
-from selenium.webdriver.support import expected_conditions as EC
-import time
-
-PROMISED_DOWN = 150
-PROMISED_UP = 30
-
-Y_EMAIL = "your_email@example.com"
-Y_PASSWORD = "your_password"
+from selenium.common.exceptions import ElementClickInterceptedException
+from time import sleep
 
 
-class InternetSpeedTwitterBot:
+class InstaFollower:
 
     def __init__(self):
         chrome_options = webdriver.ChromeOptions()
@@ -19,117 +12,72 @@ class InternetSpeedTwitterBot:
 
         self.driver = webdriver.Chrome(options=chrome_options)
 
-        self.down = 0
-        self.up = 0
+    def login(self):
+        self.driver.get("https://app.100daysofpython.dev/services/share-a-naan/welcome")
 
-    def get_internet_speed(self):
+        email = self.driver.find_element(By.NAME, value="username")
+        email.send_keys("manashvikumar13@gmail.com")
 
-        self.driver.get("https://www.speedtest.net/")
+        password = self.driver.find_element(By.NAME, value="password")
+        password.send_keys("xN-8NKY89FTtsv-5")
 
-        wait = WebDriverWait(self.driver, 20)
+        signup = self.driver.find_element(
+            By.CSS_SELECTOR,
+            value=".naan-btn-primary.naan-welcome-submit"
+        )
+        signup.click()
 
-        try:
-            cookie_button = wait.until(
-                EC.element_to_be_clickable(
-                    (By.ID, "onetrust-accept-btn-handler")
+    def find_followers(self):
+        # Go to target Instagram page
+        self.driver.get("https://www.instagram.com/chefsteps/")
+        sleep(5)
+
+        # Click followers link
+        followers_link = self.driver.find_element(
+            By.PARTIAL_LINK_TEXT,
+            "followers"
+        )
+        followers_link.click()
+        sleep(3)
+
+        # Locate the popup window
+        popup = self.driver.find_element(
+            By.XPATH,
+            "//div[@role='dialog']//div[contains(@style,'overflow')]"
+        )
+
+        # Scroll the popup several times
+        for _ in range(10):
+            self.driver.execute_script(
+                "arguments[0].scrollTop = arguments[0].scrollHeight;",
+                popup
+            )
+            sleep(2)
+
+    def follow(self):
+        # Find all follow buttons
+        follow_buttons = self.driver.find_elements(
+            By.CSS_SELECTOR,
+            "button"
+        )
+
+        for button in follow_buttons:
+            try:
+                if button.text == "Follow":
+                    button.click()
+                    sleep(1)
+
+            except ElementClickInterceptedException:
+                # Click Cancel if unfollow popup appears
+                cancel_button = self.driver.find_element(
+                    By.XPATH,
+                    "//button[text()='Cancel']"
                 )
-            )
-            cookie_button.click()
-        except:
-            pass
-
-        go_button = wait.until(
-            EC.element_to_be_clickable(
-                (By.CLASS_NAME, "start-text")
-            )
-        )
-
-        go_button.click()
-
-        print("Running speed test...")
-        time.sleep(70)
-
-        self.down = self.driver.find_element(
-            By.CLASS_NAME,
-            "download-speed"
-        ).text
-
-        self.up = self.driver.find_element(
-            By.CLASS_NAME,
-            "upload-speed"
-        ).text
-
-        print(f"Download Speed: {self.down}")
-        print(f"Upload Speed: {self.up}")
-
-    def tweet_at_provider(self):
-
-        self.driver.get(
-            "https://app.100daysofpython.dev/services/y/login"
-        )
-
-        wait = WebDriverWait(self.driver, 10)
-
-        email = wait.until(
-            EC.presence_of_element_located(
-                (By.NAME, "email")
-            )
-        )
-
-        email.send_keys(Y_EMAIL)
-
-        password = self.driver.find_element(
-            By.NAME,
-            "password"
-        )
-
-        password.send_keys(Y_PASSWORD)
-
-        login_button = wait.until(
-            EC.element_to_be_clickable(
-                (By.CSS_SELECTOR,
-                 ".y-btn-primary.y-login-submit")
-            )
-        )
-
-        login_button.click()
-
-        print("Logged in successfully")
-
-        # Wait for home page to load
-        time.sleep(3)
-
-        tweet_message = (
-            f"My internet speed is only "
-            f"{self.down} Mbps down and "
-            f"{self.up} Mbps up, while I'm paying for "
-            f"{PROMISED_DOWN} Mbps down and "
-            f"{PROMISED_UP} Mbps up!"
-        )
-
-        # Find tweet text area
-        tweet_box = wait.until(
-            EC.presence_of_element_located(
-                (By.CSS_SELECTOR, "textarea")
-            )
-        )
-
-        tweet_box.send_keys(tweet_message)
-
-        # Find post button
-        post_button = wait.until(
-            EC.element_to_be_clickable(
-                (By.CSS_SELECTOR,
-                 ".y-btn-primary")
-            )
-        )
-
-        post_button.click()
-
-        print("Tweet posted successfully!")
+                cancel_button.click()
+                sleep(1)
 
 
-bot = InternetSpeedTwitterBot()
-
-bot.get_internet_speed()
-bot.tweet_at_provider()
+bot = InstaFollower()
+bot.login()
+bot.find_followers()
+bot.follow()
