@@ -1,83 +1,121 @@
+from bs4 import BeautifulSoup
+import requests
+
 from selenium import webdriver
 from selenium.webdriver.common.by import By
-from selenium.common.exceptions import ElementClickInterceptedException
-from time import sleep
+from selenium.webdriver.common.keys import Keys
+from selenium.webdriver.support.ui import WebDriverWait
+from selenium.webdriver.support import expected_conditions as EC
 
+# ------------------------ CONSTANTS ------------------------ #
 
-class InstaFollower:
+ZILLOW_URL = "https://appbrewery.github.io/Zillow-Clone/"
+GOOGLE_FORM_URL = "YOUR_GOOGLE_FORM_LINK"
 
-    def __init__(self):
-        chrome_options = webdriver.ChromeOptions()
-        chrome_options.add_experimental_option("detach", True)
+# ------------------------ HEADERS ------------------------ #
 
-        self.driver = webdriver.Chrome(options=chrome_options)
+headers = {
+    "User-Agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36",
+    "Accept-Language": "en-US,en;q=0.9"
+}
 
-    def login(self):
-        self.driver.get("https://app.100daysofpython.dev/services/share-a-naan/welcome")
+# ------------------------ SCRAPING ------------------------ #
 
-        email = self.driver.find_element(By.NAME, value="username")
-        email.send_keys("manashvikumar13@gmail.com")
+response = requests.get(
+    ZILLOW_URL,
+    headers=headers
+)
 
-        password = self.driver.find_element(By.NAME, value="password")
-        password.send_keys("xN-8NKY89FTtsv-5")
+soup = BeautifulSoup(response.text, "html.parser")
 
-        signup = self.driver.find_element(
-            By.CSS_SELECTOR,
-            value=".naan-btn-primary.naan-welcome-submit"
+# ------------------------ LINKS ------------------------ #
+
+all_links = []
+
+links = soup.select(".StyledPropertyCardDataWrapper a")
+
+for link in links:
+    href = link.get("href")
+
+    if href.startswith("http"):
+        all_links.append(href)
+    else:
+        all_links.append(f"https://appbrewery.github.io{href}")
+
+# ------------------------ PRICES ------------------------ #
+
+all_prices = []
+
+prices = soup.select(".PropertyCardDataArea span")
+
+for price in prices:
+
+    price_text = price.getText()
+
+    # Handles:
+    # $2,895+/mo
+    # $2,895/mo
+    # $2,895+ 1bd
+    cleaned_price = (
+        price_text
+        .split("+")[0]
+        .split("/")[0]
+        .strip()
+    )
+
+    all_prices.append(cleaned_price)
+
+# ------------------------ ADDRESSES ------------------------ #
+
+all_addresses = []
+
+addresses = soup.select("address")
+
+for address in addresses:
+
+    cleaned_address = (
+        address.getText()
+        .replace("\n", "")
+        .replace("|", "")
+        .strip()
+    )
+
+    all_addresses.append(cleaned_address)
+
+print(len(all_links))
+print(len(all_prices))
+print(len(all_addresses))
+
+# ------------------------ SELENIUM ------------------------ #
+
+driver = webdriver.Chrome()
+
+for address, price, link in zip(
+        all_addresses,
+        all_prices,
+        all_links):
+
+    driver.get(GOOGLE_FORM_URL)
+
+    wait = WebDriverWait(driver, 10)
+
+    text_boxes = wait.until(
+        EC.presence_of_all_elements_located(
+            (By.XPATH, '//input[@type="text"]')
         )
-        signup.click()
+    )
 
-    def find_followers(self):
-        # Go to target Instagram page
-        self.driver.get("https://www.instagram.com/chefsteps/")
-        sleep(5)
+    text_boxes[0].send_keys(address)
+    text_boxes[1].send_keys(price)
+    text_boxes[2].send_keys(link)
 
-        # Click followers link
-        followers_link = self.driver.find_element(
-            By.PARTIAL_LINK_TEXT,
-            "followers"
-        )
-        followers_link.click()
-        sleep(3)
+    submit_button = driver.find_element(
+        By.XPATH,
+        '//span[text()="Submit"]'
+    )
 
-        # Locate the popup window
-        popup = self.driver.find_element(
-            By.XPATH,
-            "//div[@role='dialog']//div[contains(@style,'overflow')]"
-        )
+    submit_button.click()
 
-        # Scroll the popup several times
-        for _ in range(10):
-            self.driver.execute_script(
-                "arguments[0].scrollTop = arguments[0].scrollHeight;",
-                popup
-            )
-            sleep(2)
+print("All entries submitted!")
 
-    def follow(self):
-        # Find all follow buttons
-        follow_buttons = self.driver.find_elements(
-            By.CSS_SELECTOR,
-            "button"
-        )
-
-        for button in follow_buttons:
-            try:
-                if button.text == "Follow":
-                    button.click()
-                    sleep(1)
-
-            except ElementClickInterceptedException:
-                # Click Cancel if unfollow popup appears
-                cancel_button = self.driver.find_element(
-                    By.XPATH,
-                    "//button[text()='Cancel']"
-                )
-                cancel_button.click()
-                sleep(1)
-
-
-bot = InstaFollower()
-bot.login()
-bot.find_followers()
-bot.follow()
+driver.quit()
