@@ -1,23 +1,42 @@
-#webscrap date of upcoming event in dictionary form from this site "https://www.python.org/"
+from flask import Flask
 
-from selenium import webdriver
-from selenium.webdriver.common.by import By
+app = Flask(__name__)
 
-chrome_options = webdriver.ChromeOptions()
-chrome_options.add_experimental_option("detach",True)
+@app.route('/')
+def hello_world():
+    return '<h1 style="text-align:center">Hello World!</h1>'\
+           '<p>This is paragraph</p>'
 
-driver = webdriver.Chrome(options=chrome_options)
-driver.get("https://www.python.org/")
+#different route using the app.route decorator
+@app.route("/bye")
+def bye():
+    return 'Bye!'
 
-event=driver.find_elements(By.CSS_SELECTOR,value=".event-widget time")
-name=driver.find_elements(By.CSS_SELECTOR,value=".event-widget li a")
-events={}
-for n in range(len(event)):
-    events[n]={
-        "time":event[n].text,
-        "name":name[n].text,
-    }
-print(events)
+#creating variable path and converting the path to specified datatype
+@app.route("/username/<name>")
+def greet(name,number):
+    return f'Hello there {name},you are {number}years old!'
 
+if __name__ == '__main__':
+    #run the app in debug mode to auto reload page
+    app.run(debug=True)
 
-driver.quit()
+#advanced python decorator functions
+class User:
+    def __init__(self, name):
+        self.name = name
+        self.is_logged_in = False
+
+def is_authenticated_decorator(function):
+    def wrapper(*args, **kwargs):
+        if args[0].is_logged_in == True:
+            function(args[0])
+    return wrapper
+
+@is_authenticated_decorator
+def create_blog_post(user):
+    print(f"This is {user.name}'s new blog post.")
+
+new_user = User("John")
+new_user.is_logged_in = True
+create_blog_post(new_user)
